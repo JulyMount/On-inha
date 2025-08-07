@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPdJFtqvGf5mktWe6ZMujihFht4XJHsC0lyw&s">
+    <title>Mucurinha</title>
+    <!-- Carrega o Tailwind CSS para estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carrega uma fonte do Google Fonts para um visual mais agradável -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Define a fonte padrão para a página */
+        body {
+            font-family: 'Poppins', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Efeito de pulsação para quando o jogador ganha */
+        .win-pulse {
+            animation: pulse 0.5s 2;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen">
+
+    <!-- Container principal do jogo -->
+    <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl text-center w-full max-w-md mx-4 border border-gray-700">
+        <h1 class="text-4xl sm:text-5xl font-bold mb-2 text-yellow-400 tracking-wider">Mucurinha</h1>
+        <p class="text-gray-400 mb-8">Tente a sua sorte!</p>
+
+        <!-- Rolos (reels) onde os símbolos aparecem -->
+        <div id="reels" class="flex justify-center gap-3 sm:gap-4 mb-8">
+            <div class="reel bg-gray-700 w-24 h-24 sm:w-32 sm:h-32 rounded-lg flex items-center justify-center text-5xl sm:text-7xl shadow-inner">
+                <span>🍎</span>
+            </div>
+            <div class="reel bg-gray-700 w-24 h-24 sm:w-32 sm:h-32 rounded-lg flex items-center justify-center text-5xl sm:text-7xl shadow-inner">
+                <span>🍋</span>
+            </div>
+            <div class="reel bg-gray-700 w-24 h-24 sm:w-32 sm:h-32 rounded-lg flex items-center justify-center text-5xl sm:text-7xl shadow-inner">
+                <span>🍉</span>
+            </div>
+        </div>
+
+        <!-- Botão para girar os rolos -->
+        <button id="spinButton" class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-4 px-4 rounded-lg text-xl transition duration-300 ease-in-out transform hover:scale-105 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:transform-none">
+            GIRAR
+        </button>
+
+        <!-- Mensagem de resultado (vitória ou derrota) -->
+        <p id="result" class="mt-6 text-2xl font-semibold h-8"></p>
+
+    </div>
+
+    <script>
+        // --- Elementos do DOM ---
+        const spinButton = document.getElementById('spinButton');
+        const reelsContainer = document.getElementById('reels');
+        const resultDisplay = document.getElementById('result');
+        // Seleciona todos os elementos com a classe 'reel'
+        const reels = document.querySelectorAll('.reel');
+
+        // --- Símbolos do Jogo ---
+        // Usamos emojis para representar os símbolos de forma simples e visual.
+        const symbols = ['🍎', '🍋', '🍉', '💰', '🐯'];
+
+        // --- Lógica Principal ---
+        // Adiciona um ouvinte de evento para o clique no botão de girar.
+        spinButton.addEventListener('click', handleSpin);
+
+        /**
+         * Função chamada quando o botão "GIRAR" é clicado.
+         */
+        function handleSpin() {
+            // Desabilita o botão para evitar cliques múltiplos durante a animação.
+            spinButton.disabled = true;
+            // Limpa o resultado anterior.
+            resultDisplay.textContent = '';
+            resultDisplay.classList.remove('text-green-400', 'text-red-400');
+            reelsContainer.classList.remove('win-pulse');
+
+            let finalSymbols = []; // Array para armazenar os símbolos finais de cada rolo.
+
+            // Itera sobre cada rolo para iniciar a animação.
+            reels.forEach((reel, index) => {
+                // Inicia um intervalo que troca o símbolo rapidamente para criar o efeito de "giro".
+                const spinner = setInterval(() => {
+                    const randomIndex = Math.floor(Math.random() * symbols.length);
+                    reel.querySelector('span').textContent = symbols[randomIndex];
+                }, 80); // Troca de símbolo a cada 80ms
+
+                // Agenda a parada do "giro" após um tempo.
+                // Cada rolo para em um momento ligeiramente diferente para criar suspense.
+                setTimeout(() => {
+                    clearInterval(spinner); // Para a troca de símbolos.
+                    
+                    // Sorteia e define o símbolo final para este rolo.
+                    const finalSymbol = symbols[Math.floor(Math.random() * symbols.length)];
+                    reel.querySelector('span').textContent = finalSymbol;
+                    finalSymbols[index] = finalSymbol;
+
+                    // Quando o último rolo parar, verifica se o jogador ganhou.
+                    if (index === reels.length - 1) {
+                        checkWin(finalSymbols);
+                    }
+                }, 1000 + index * 400); // Rolo 1 para em 1s, rolo 2 em 1.4s, rolo 3 em 1.8s.
+            });
+        }
+
+        /**
+         * Verifica o resultado do giro.
+         * @param {string[]} finalSymbols - Um array com os três símbolos finais.
+         */
+        function checkWin(finalSymbols) {
+            const [s1, s2, s3] = finalSymbols;
+
+            // Condição de vitória: os três símbolos são idênticos.
+            if (s1 === s2 && s2 === s3) {
+                resultDisplay.textContent = 'VOCÊ GANHOU!';
+                resultDisplay.classList.add('text-green-400');
+                // Adiciona um efeito de pulsação para celebrar a vitória.
+                reelsContainer.classList.add('win-pulse');
+            } else {
+                // Condição de derrota.
+                resultDisplay.textContent = 'Tente Novamente!';
+                resultDisplay.classList.add('text-red-400');
+            }
+
+            // Reabilita o botão para que o jogador possa jogar novamente.
+            spinButton.disabled = false;
+        }
+    </script>
+
+</body>
+</html>
